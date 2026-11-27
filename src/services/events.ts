@@ -23,12 +23,15 @@ export type EventMember = {
   id: string;
   role: string;
   anonymous_name: string | null;
-  anonymous_email: string | null;
+  anonymous_email?: string | null;
   status: string;
   participant_id: string;
   event_id: string;
   display_name?: string | null;
 };
+
+const EVENT_MEMBER_COLUMNS =
+  'id, event_id, participant_id, role, status, created_at, anonymous_name, display_name, join_token';
 
 export class EventService {
   /**
@@ -101,7 +104,7 @@ export class EventService {
       async () => {
         const result = await supabase
           .from('event_members')
-          .select('*')
+          .select(EVENT_MEMBER_COLUMNS)
           .eq('event_id', eventId)
           .order('created_at', { ascending: true });
         return result;
@@ -119,7 +122,7 @@ export class EventService {
       async () => {
         const result = await supabase
           .from('event_members')
-          .select('*')
+          .select(EVENT_MEMBER_COLUMNS)
           .eq('event_id', eventId)
           .eq('status', 'joined')
           .order('created_at', { ascending: true });
@@ -204,7 +207,7 @@ export class EventService {
             status: 'invited',
             anonymous_name: displayName
           })
-          .select('*')
+          .select(EVENT_MEMBER_COLUMNS)
           .single();
         return result;
       }

@@ -19,7 +19,7 @@ export function useJoinedParticipantCount(eventId: string | undefined) {
       try {
         const { count, error } = await supabase
           .from('event_members')
-          .select('*', { count: 'exact', head: true })
+          .select('id', { count: 'exact', head: true })
           .eq('event_id', eventId)
           .eq('status', 'joined');
 

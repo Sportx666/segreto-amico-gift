@@ -5,7 +5,7 @@ interface EventMemberData {
   id: string;
   role: string;
   anonymous_name: string | null;
-  anonymous_email: string | null;
+  anonymous_email?: string | null;
   status: string;
   participant_id: string;
   event_id: string;
@@ -41,7 +41,15 @@ export function useEventMembers(eventId: string | undefined) {
         const { data, error } = await supabase
           .from('event_members')
           .select(`
-            *,
+            id,
+            event_id,
+            participant_id,
+            role,
+            status,
+            created_at,
+            anonymous_name,
+            display_name,
+            join_token,
             token_data:join_tokens(
               token,
               expires_at,
