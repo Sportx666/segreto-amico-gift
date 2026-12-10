@@ -869,5 +869,20 @@
     "cta_description": "Organizza il tuo Secret Santa in pochi minuti. È gratis, veloce e divertente!",
     "cta_button": "Inizia Ora",
     "cta_button_logged_in": "Vai ai Tuoi Eventi"
+  },
+  "invite_prompt": {
+    "title": "Invita il gruppo",
+    "description": "Il sorteggio parte quando siete almeno in due. Manda il link nella chat del gruppo: ci vogliono 10 secondi.",
+    "whatsapp_button": "Invita su WhatsApp",
+    "copy_button": "Copia link",
+    "copied": "Link copiato!",
+    "copy_failed": "Impossibile copiare il link",
+    "link_label": "Link di invito",
+    "skip": "Salta per ora",
+    "whatsapp_message": "🎁 Ti invito al nostro Amico Segreto \"{name}\"!{details}\n\nEntra da qui per partecipare:\n{url}",
+    "whatsapp_budget": "\n💰 Budget: {budget}€",
+    "whatsapp_date": "\n📅 Scambio dei regali: {date}",
+    "banner_title": "Sei ancora solo/a nel gruppo",
+    "banner_description": "Senza amici non si può fare il sorteggio. Invita il gruppo su WhatsApp: basta un link."
   }
 }

@@ -10,7 +10,7 @@ import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Calendar, Lightbulb, User, LogOut, Heart, RefreshCw, Gift } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import logo from "@/assets/logo.png";
+import logo from "@/assets/logo-128.webp";
 
 export const Navbar = () => {
   const { user, loading } = useAuth();
@@ -86,7 +86,7 @@ export const Navbar = () => {
             className="flex items-center gap-2 group focus-ring rounded-lg p-1"
             aria-label={t('accessibility.back_to_home')}
           >
-            <img src={logo} alt="Amico Segreto Logo" className="w-6 h-6 transition-transform group-hover:scale-110" />
+            <img src={logo} alt="Amico Segreto Logo" width={24} height={24} className="w-6 h-6 transition-transform group-hover:scale-110" />
             <span className="font-bold text-xl bg-gradient-primary bg-clip-text text-transparent">
               Amico Segreto
             </span>
@@ -146,7 +146,7 @@ export const Navbar = () => {
             className="flex items-center gap-2 group"
             aria-label={t('accessibility.back_to_home')}
           >
-            <img src={logo} alt="Amico Segreto Logo" className="w-6 h-6 transition-transform group-hover:scale-110" />
+            <img src={logo} alt="Amico Segreto Logo" width={24} height={24} className="w-6 h-6 transition-transform group-hover:scale-110" />
             <span className="font-bold text-xl bg-gradient-primary bg-clip-text text-transparent">
               Amico Segreto
             </span>

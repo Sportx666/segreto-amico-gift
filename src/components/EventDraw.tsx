@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Shuffle, CheckCircle, AlertTriangle, Users, Gift } from "lucide-react";
 import { toast } from "sonner";
 import { AutoDrawToggle } from "@/components/AutoDrawToggle";
+import { trackGoal, GOALS } from "@/lib/analytics";
 
 interface EventDrawProps {
   eventId: string;
@@ -129,6 +130,7 @@ export const EventDraw = ({ eventId, userRole, event, onStatusChange }: EventDra
         throw new Error((error as any)?.message || (data as any)?.error || t('draw_section.draw_error'));
       }
 
+      trackGoal(GOALS.drawDone, { participants: Number(data.assignedCount) || 0 });
       toast.success(t('draw_section.draw_complete').replace('{count}', data.assignedCount));
       await fetchData();
       onStatusChange();

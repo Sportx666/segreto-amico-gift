@@ -3,7 +3,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, useLocation, useNavigate } from "react-router-dom";
-import { useEffect } from "react";
+import { Suspense, useEffect } from "react";
 import { initNativeApp } from "@/lib/nativeApp";
 import { AuthProvider } from "@/components/AuthProvider";
 import { Navbar } from "@/components/Navbar";
@@ -17,23 +17,27 @@ import { getAdSlotsForRoute } from "@/lib/adsConfig";
 import { featureFlags } from "@/lib/featureFlags";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
-import Events from "./pages/Events";
-import GiftGuide from "./pages/GiftGuide";
-import About from "./pages/About";
-import EventNew from "./pages/EventNew";
-import EventEdit from "./pages/EventEdit";
-import EventDetail from "./pages/EventDetail";
-import EventJoin from "./pages/EventJoin";
-import EventJoinByCode from "./pages/EventJoinByCode";
-import NotFound from "./pages/NotFound";
-import Ideas from "./pages/Ideas";
-import Wishlist from "./pages/Wishlist";
-import Privacy from "./pages/Privacy";
-import Cookies from "./pages/Cookies";
-import Terms from "./pages/Terms";
-import Profile from "./pages/Profile";
 import { Footer } from "@/components/Footer";
 import { I18nProvider } from "@/components/I18nProvider";
+import { lazyWithReload } from "@/lib/lazyWithReload";
+import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
+
+// Landing (Index) and Auth stay in the main bundle; everything else loads on demand.
+const Events = lazyWithReload(() => import("./pages/Events"));
+const GiftGuide = lazyWithReload(() => import("./pages/GiftGuide"));
+const About = lazyWithReload(() => import("./pages/About"));
+const EventNew = lazyWithReload(() => import("./pages/EventNew"));
+const EventEdit = lazyWithReload(() => import("./pages/EventEdit"));
+const EventDetail = lazyWithReload(() => import("./pages/EventDetail"));
+const EventJoin = lazyWithReload(() => import("./pages/EventJoin"));
+const EventJoinByCode = lazyWithReload(() => import("./pages/EventJoinByCode"));
+const NotFound = lazyWithReload(() => import("./pages/NotFound"));
+const Ideas = lazyWithReload(() => import("./pages/Ideas"));
+const Wishlist = lazyWithReload(() => import("./pages/Wishlist"));
+const Privacy = lazyWithReload(() => import("./pages/Privacy"));
+const Cookies = lazyWithReload(() => import("./pages/Cookies"));
+const Terms = lazyWithReload(() => import("./pages/Terms"));
+const Profile = lazyWithReload(() => import("./pages/Profile"));
 
 const queryClient = new QueryClient();
 
@@ -68,6 +72,13 @@ const AppContent = () => {
 
         {/* Main Content */}
         <div className="flex-1 min-w-0">
+          <Suspense
+            fallback={
+              <div className="flex min-h-[60vh] items-center justify-center">
+                <LoadingSpinner size="lg" />
+              </div>
+            }
+          >
           <Routes>
             <Route path="/" element={<Index showMobileFeed={showMobileFeed} />} />
             <Route path="/auth" element={<Auth />} />
@@ -88,6 +99,7 @@ const AppContent = () => {
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
+          </Suspense>
         </div>
 
         {/* Right Edge Ad */}

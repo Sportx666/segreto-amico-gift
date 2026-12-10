@@ -14,8 +14,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 import PasswordReset from "@/components/PasswordReset";
 import PasswordSetup from "@/components/PasswordSetup";
 import GoogleButton from 'react-google-button';
-import logo from "@/assets/logo.png";
+import logo from "@/assets/logo-256.webp";
 import { signInWithOAuthProvider } from "@/lib/nativeApp";
+import { attributionMetadata } from "@/lib/attribution";
 
 const Auth = () => {
   const [email, setEmail] = useState("");
@@ -139,11 +140,14 @@ const Auth = () => {
     setLoading(true);
     
     try {
+      // First-touch attribution travels with the sign-up request (user_metadata, new users only)
+      const attribution = attributionMetadata();
       const { error } = await supabase.auth.signInWithOtp({
         email,
         options: {
           emailRedirectTo: getMagicLinkRedirectUrl(next),
-          shouldCreateUser: true
+          shouldCreateUser: true,
+          ...(attribution ? { data: { attribution } } : {})
         }
       });
 

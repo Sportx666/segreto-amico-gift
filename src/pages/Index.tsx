@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { AdSlot } from "@/components/AdSlot";
 import { Gift, Heart, Users, Sparkles, Calendar, ArrowRight } from "lucide-react";
-import logo from "@/assets/logo.png";
+import logo from "@/assets/logo-256.webp";
 import { trackEvent } from "@/lib/analytics";
 import { pinterestTrack } from "@/lib/pinterest";
 

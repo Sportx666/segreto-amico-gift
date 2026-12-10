@@ -6,9 +6,12 @@ import { validateEnvironment } from '@/lib/validation'
 import { I18nProvider } from '@/components/I18nProvider'
 import { initServiceWorker } from '@/lib/registerSW'
 import { pinterestLoad } from '@/lib/pinterest'
+import { captureAttribution } from '@/lib/attribution'
 import { HelmetProvider } from 'react-helmet-async'
 import './index.css'
 
+// First-touch campaign attribution (utm_*, fbclid presence) kept 30 days in localStorage
+captureAttribution();
 initDebug();
 // Validate environment configuration on startup
 validateEnvironment();

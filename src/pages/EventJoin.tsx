@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n";
+import { trackJoinOnce } from "@/lib/joinTracking";
 
 const EventJoin = () => {
   const { t } = useI18n();
@@ -35,7 +36,10 @@ const EventJoin = () => {
         return;
       }
 
-      if (data?.redirect) navigate(data.redirect);
+      if (data?.redirect) {
+        trackJoinOnce(data.redirect, 'link');
+        navigate(data.redirect);
+      }
       else setStatus('invalid');
     };
 

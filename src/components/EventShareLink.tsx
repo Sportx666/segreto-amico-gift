@@ -4,6 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Copy, Share2, Check, Link2 } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/i18n";
+import { trackGoal, GOALS } from "@/lib/analytics";
 
 interface EventShareLinkProps {
   eventId: string;
@@ -24,6 +25,7 @@ export const EventShareLink = ({ eventId, joinCode, eventName }: EventShareLinkP
     try {
       await navigator.clipboard.writeText(shareUrl);
       setCopied(true);
+      trackGoal(GOALS.inviteShared, { method: 'copy', source: 'members_tab' });
       toast.success(t('event_share.link_copied'));
       setTimeout(() => setCopied(false), 2000);
     } catch (err) {
@@ -35,12 +37,14 @@ export const EventShareLink = ({ eventId, joinCode, eventName }: EventShareLinkP
   const shareWhatsApp = () => {
     const message = `🎁 ${t('event_share.whatsapp_invite')} "${eventName}"!\n\n${t('event_share.click_to_join')}:\n${shareUrl}`;
     const url = `https://wa.me/?text=${encodeURIComponent(message)}`;
+    trackGoal(GOALS.inviteShared, { method: 'whatsapp', source: 'members_tab' });
     window.open(url, '_blank');
   };
 
   const shareEmail = () => {
     const subject = encodeURIComponent(`${t('event_share.email_subject_prefix')} ${eventName}`);
     const body = encodeURIComponent(`${t('event_share.email_body_intro')}\n\n${t('event_share.click_to_join')}:\n${shareUrl}`);
+    trackGoal(GOALS.inviteShared, { method: 'email', source: 'members_tab' });
     window.location.href = `mailto:?subject=${subject}&body=${body}`;
   };
 
@@ -52,6 +56,7 @@ export const EventShareLink = ({ eventId, joinCode, eventName }: EventShareLinkP
           text: t('event_share.share_text'),
           url: shareUrl,
         });
+        trackGoal(GOALS.inviteShared, { method: 'native_share', source: 'members_tab' });
       } catch (err) {
         if ((err as Error).name !== 'AbortError') {
           console.error('Share failed:', err);

@@ -30,6 +30,8 @@ import { ApiService } from "@/services/api";
 import { useNickname } from "@/hooks/useNickname";
 import { useJoinedParticipantCount } from '@/hooks/useJoinedParticipantCount';
 import { useI18n } from "@/i18n";
+import { InviteGroupDialog } from "@/components/InviteGroupDialog";
+import { InviteBanner } from "@/components/InviteBanner";
 
 export default function EventDetailPage() {
   const { id } = useParams();
@@ -119,6 +121,7 @@ export default function EventDetailPage() {
   };
 
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [showInviteDialog, setShowInviteDialog] = useState(false);
   const [showFirstReveal, setShowFirstReveal] = useState(false);
   const [assignedName, setAssignedName] = useState<string>('');
   const [openChat, setOpenChat] = useState<{ recipientId: string; recipientName?: string } | null>(null);
@@ -179,6 +182,22 @@ export default function EventDetailPage() {
       setActiveTab(nextTab);
     }
   }, [searchParams, activeTab, openChat]);
+
+  // Right after creating an event (?invite=1) the organiser gets the "Invita il gruppo" step.
+  const wantsInvitePrompt = searchParams.get('invite') === '1';
+  const isEventAdmin = eventRole?.role === 'admin';
+  useEffect(() => {
+    if (!wantsInvitePrompt || !event || !eventRole) return;
+    if (isEventAdmin && event.join_code && event.draw_status !== 'completed') {
+      setShowInviteDialog(true);
+    }
+    // Always strip the flag so a refresh doesn't re-open the dialog
+    setSearchParams((current) => {
+      const params = new URLSearchParams(current);
+      params.delete('invite');
+      return params;
+    }, { replace: true });
+  }, [wantsInvitePrompt, event, eventRole, isEventAdmin, setSearchParams]);
 
   const handleDeleteEvent = async () => {
     if (!event) return;
@@ -353,6 +372,15 @@ export default function EventDetailPage() {
 
       <div className="container max-w-6xl py-6">
         <main id="main-content" className="focus:outline-none" tabIndex={-1}>
+        {/* Organiser alone in a pending event: persistent WhatsApp invite nudge */}
+        {userRole === 'admin' && event.draw_status !== 'completed' && !countLoading && joinedCount <= 1 && event.join_code && !showInviteDialog && (
+          <InviteBanner
+            joinCode={event.join_code}
+            eventName={event.name}
+            budget={event.budget}
+            date={event.date}
+          />
+        )}
         {/* Sticky Tabs */}
         <nav 
           className="sticky top-0 z-40 bg-gradient-subtle/80 backdrop-blur-sm pb-6"
@@ -469,6 +497,18 @@ export default function EventDetailPage() {
         </div>
         </main>
       </div>
+
+      {/* Post-creation "Invita il gruppo" step */}
+      {event.join_code && (
+        <InviteGroupDialog
+          open={showInviteDialog}
+          onOpenChange={setShowInviteDialog}
+          joinCode={event.join_code}
+          eventName={event.name}
+          budget={event.budget}
+          date={event.date}
+        />
+      )}
 
       {/* Reveal Animation Overlay */}
       <RevealAnimation

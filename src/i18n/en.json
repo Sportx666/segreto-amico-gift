@@ -869,5 +869,20 @@
     "cta_description": "Organize your Secret Santa in minutes. It's free, fast, and fun!",
     "cta_button": "Get Started",
     "cta_button_logged_in": "Go to Your Events"
+  },
+  "invite_prompt": {
+    "title": "Invite your group",
+    "description": "The draw can run once there are at least two of you. Send the link to your group chat: it takes 10 seconds.",
+    "whatsapp_button": "Invite on WhatsApp",
+    "copy_button": "Copy link",
+    "copied": "Link copied!",
+    "copy_failed": "Could not copy the link",
+    "link_label": "Invite link",
+    "skip": "Skip for now",
+    "whatsapp_message": "🎁 You're invited to our Secret Santa \"{name}\"!{details}\n\nJoin here:\n{url}",
+    "whatsapp_budget": "\n💰 Budget: €{budget}",
+    "whatsapp_date": "\n📅 Gift exchange: {date}",
+    "banner_title": "You're the only one in the group so far",
+    "banner_description": "The draw needs more people. Invite your group on WhatsApp: all it takes is one link."
   }
 }
