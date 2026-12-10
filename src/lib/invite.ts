@@ -24,6 +24,26 @@ interface MessageParams {
   locale?: string;
 }
 
+/**
+ * Date-only values from the event form are calendar days (`YYYY-MM-DD`), not instants.
+ * `new Date('2026-12-24')` is midnight UTC, which formats as the previous day west of UTC.
+ */
+export function parseInviteDate(value: string): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (match) {
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+    const local = new Date(year, month - 1, day);
+    if (local.getFullYear() !== year || local.getMonth() !== month - 1 || local.getDate() !== day) {
+      return null;
+    }
+    return local;
+  }
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
 /** Fills the translated WhatsApp invite template with event details. */
 export function buildInviteMessage({
   template,
@@ -38,8 +58,8 @@ export function buildInviteMessage({
   let details = '';
   if (budget) details += budgetTemplate.replace('{budget}', String(budget));
   if (date) {
-    const parsed = new Date(date);
-    if (!Number.isNaN(parsed.getTime())) {
+    const parsed = parseInviteDate(date);
+    if (parsed) {
       const formatted = parsed.toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' });
       details += dateTemplate.replace('{date}', formatted);
     }

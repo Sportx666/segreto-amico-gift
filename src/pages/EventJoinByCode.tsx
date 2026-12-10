@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n";
-import { trackJoinOnce } from "@/lib/joinTracking";
+import { shouldTrackJoin, trackJoinOnce } from "@/lib/joinTracking";
 import { Loader2 } from "lucide-react";
 
 const EventJoinByCode = () => {
@@ -39,7 +39,9 @@ const EventJoinByCode = () => {
         }
 
         if (data?.redirect) {
-          trackJoinOnce(data.redirect, 'code');
+          if (shouldTrackJoin(data)) {
+            trackJoinOnce(data.redirect, 'code');
+          }
           navigate(data.redirect);
         } else {
           setStatus('error');
