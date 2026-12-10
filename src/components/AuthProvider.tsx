@@ -3,6 +3,7 @@ import { User, Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { debugLog } from "@/lib/debug";
 import { pinterestLoad } from "@/lib/pinterest";
+import { handleNewSignup, isInternalUserUpdate } from "@/lib/signupTracking";
 import { toast } from "sonner";
 
 interface AuthContextType {
@@ -92,7 +93,13 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       // Ensure profile exists for authenticated user
       if (session?.user) {
         // Mark if user set up password (for password auth tracking)
-        if (event === 'PASSWORD_RECOVERY' || event === 'USER_UPDATED') {
+        // (skip our own attribution write, and don't re-trigger once the flag is set)
+        const alreadyFlagged = session.user.user_metadata?.password_set === true;
+        if (
+          (event === 'PASSWORD_RECOVERY' || event === 'USER_UPDATED') &&
+          !isInternalUserUpdate() &&
+          !alreadyFlagged
+        ) {
           setTimeout(async () => {
             await supabase.auth.updateUser({
               data: { password_set: true }
@@ -104,6 +111,13 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         setTimeout(() => {
           ensureProfile(session.user);
         }, 0);
+
+        // Brand-new account: fire the Plausible "Signup" goal and save attribution
+        if (event === 'SIGNED_IN') {
+          setTimeout(() => {
+            handleNewSignup(session.user);
+          }, 0);
+        }
       }
     });
 

@@ -10,6 +10,7 @@ import { ArrowLeft, Euro, Gift, Users } from "lucide-react";
 import { toast } from "sonner";
 import { uploadImage, resizeToWebP } from "@/lib/upload";
 import { useAuth } from "@/components/AuthProvider";
+import { trackGoal, GOALS } from "@/lib/analytics";
 
 const EventNew = () => {
   const [name, setName] = useState("");
@@ -132,8 +133,14 @@ const EventNew = () => {
         }
       }
 
+      trackGoal(GOALS.eventCreated, {
+        has_budget: !!budget,
+        has_date: !!date,
+        has_cover: !!coverFile,
+      });
       toast.success(t('event_new.event_created'));
-      navigate(`/events/${event.id}`);
+      // ?invite=1 opens the "Invita il gruppo" step on the event page
+      navigate(`/events/${event.id}?invite=1`);
     } catch (error: unknown) {
       console.error("Error creating event:", error);
       const description = error instanceof Error ? error.message : undefined;

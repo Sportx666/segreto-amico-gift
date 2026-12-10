@@ -6,7 +6,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/
 import { useI18n } from '@/i18n';
 import { useAuth } from '@/components/AuthProvider';
 import { SEO } from '@/components/SEO';
-import logo from '@/assets/logo.png';
+import logo from '@/assets/logo-256.webp';
 
 const About = () => {
   const { t } = useI18n();

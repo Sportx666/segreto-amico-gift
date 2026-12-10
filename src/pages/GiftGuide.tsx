@@ -11,7 +11,7 @@ import { AffiliateDisclosure } from '@/components/gifts/AffiliateDisclosure';
 import { amazonSearchUrl, ideaBucketUrl } from '@/lib/amazon';
 import { pinterestTrack } from '@/lib/pinterest';
 import { SEO } from '@/components/SEO';
-import logo from '@/assets/logo.png';
+import logo from '@/assets/logo-256.webp';
 
 const GiftGuide = () => {
   const { t } = useI18n();
