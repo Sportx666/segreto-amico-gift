@@ -24,6 +24,7 @@ export type Database = {
           participant_id: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           changes_used?: number | null
           created_at?: string | null
@@ -68,6 +69,7 @@ export type Database = {
           id: string
           receiver_id: string | null
         }
+        ComputedFields: never
         Insert: {
           event_id?: string | null
           first_reveal_pending?: boolean
@@ -115,6 +117,7 @@ export type Database = {
           id: string
           reason: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -143,6 +146,7 @@ export type Database = {
           private_chat_id: string | null
           recipient_participant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           alias_snapshot: string
           assignment_id?: string | null
@@ -220,6 +224,7 @@ export type Database = {
           role: string | null
           status: string | null
         }
+        ComputedFields: never
         Insert: {
           anonymous_email?: string | null
           anonymous_name?: string | null
@@ -284,6 +289,7 @@ export type Database = {
           name: string
           previous_event_id: string | null
         }
+        ComputedFields: never
         Insert: {
           admin_profile_id?: string | null
           amazon_marketplace?: string | null
@@ -341,6 +347,7 @@ export type Database = {
           id: string
           reason: string | null
         }
+        ComputedFields: never
         Insert: {
           active?: boolean | null
           blocked_id?: string | null
@@ -393,6 +400,7 @@ export type Database = {
           token: string
           used_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           event_id: string
@@ -437,6 +445,7 @@ export type Database = {
           profile_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email_assignment?: boolean
@@ -468,6 +477,7 @@ export type Database = {
           title: string
           type: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -522,6 +532,7 @@ export type Database = {
           id: string
           profile_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -553,6 +564,7 @@ export type Database = {
           id: string
           last_message_at: string | null
         }
+        ComputedFields: never
         Insert: {
           anonymous_alias: string
           anonymous_participant_id: string
@@ -609,6 +621,7 @@ export type Database = {
           profile_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           city?: string | null
@@ -648,6 +661,7 @@ export type Database = {
           display_name: string | null
           id: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string | null
@@ -671,6 +685,7 @@ export type Database = {
           token: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -707,6 +722,7 @@ export type Database = {
           title: string | null
           wishlist_id: string | null
         }
+        ComputedFields: never
         Insert: {
           affiliate_url?: string | null
           asin?: string | null
@@ -782,6 +798,7 @@ export type Database = {
           owner_id: string | null
           title: string | null
         }
+        ComputedFields: never
         Insert: {
           cover_image_url?: string | null
           created_at?: string | null
@@ -837,8 +854,8 @@ export type Database = {
         Args: { _event_id: string; _profile_id: string }
         Returns: Json
       }
-      generate_join_code: { Args: never; Returns: string }
-      generate_join_token: { Args: never; Returns: string }
+      generate_join_code: { Args: Record<PropertyKey, never>; Returns: string }
+      generate_join_token: { Args: Record<PropertyKey, never>; Returns: string }
       get_event_member_display_info: {
         Args: { member_profile_id: string }
         Returns: {
@@ -871,7 +888,7 @@ export type Database = {
         Returns: string
       }
       get_own_profile: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           address: string
           avatar_url: string
@@ -895,7 +912,7 @@ export type Database = {
           unread_count: number
         }[]
       }
-      get_user_email: { Args: never; Returns: string }
+      get_user_email: { Args: Record<PropertyKey, never>; Returns: string }
       is_event_admin: { Args: { eid: string; uid: string }; Returns: boolean }
       is_event_co_member: {
         Args: { _participant_id: string; _user_id: string }
@@ -926,7 +943,10 @@ export type Database = {
           participant_id: string
         }[]
       }
-      merge_duplicate_participants: { Args: never; Returns: Json }
+      merge_duplicate_participants: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       remove_unjoined_participant: {
         Args: { _event_id: string; _participant_id: string }
         Returns: Json
