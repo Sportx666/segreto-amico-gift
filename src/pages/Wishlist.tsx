@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuthGuard } from "@/hooks/useAuthGuard";
@@ -11,6 +11,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { prepareManualWishlistItem } from "@/lib/manualWishlist";
 import { SearchBar } from "@/components/SearchBar";
 import { PriceFilter } from "@/components/PriceFilter";
 import { ProductsGrid } from "@/components/ProductsGrid";
@@ -22,7 +24,7 @@ import { useI18n } from "@/i18n";
 import { withAffiliateTag, productUrlFromASIN } from "@/lib/amazon";
 import { WishlistItem } from "@/components/WishlistItem";
 import { CatalogService } from "@/services/catalog";
-import { normalizeExternalUrl, safeExternalHref } from "@/lib/url";
+import { safeExternalHref } from "@/lib/url";
 
 type Product = {
   asin: string;
@@ -64,8 +66,8 @@ export default function Wishlist() {
   const [selectedWishlistId, setSelectedWishlistId] = useState<string | null>(null);
   const [selectedWishlistTitle, setSelectedWishlistTitle] = useState<string | null>(null);
   const [targetWishlistIdForSearch, setTargetWishlistIdForSearch] = useState<string | null>(null);
-  const [activeItemId, setActiveItemId] = useState<string | null>(null);
-  const [manualFormData, setManualFormData] = useState({ title: "", url: "" });
+  const [isManualDialogOpen, setIsManualDialogOpen] = useState(false);
+  const [manualFormData, setManualFormData] = useState({ title: "", url: "", notes: "" });
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [newListTitle, setNewListTitle] = useState("");
   const [priceFilter, setPriceFilter] = useState<{min?: number, max?: number}>({});
@@ -76,10 +78,6 @@ export default function Wishlist() {
   const [isChooseWishlistOpen, setIsChooseWishlistOpen] = useState(false);
   const [pendingProduct, setPendingProduct] = useState<Product | null>(null);
   const [currentEventId, setCurrentEventId] = useState<string | null>(null);
-  // Empty-state manual add form state
-  const [emptyManualOpen, setEmptyManualOpen] = useState(false);
-  const [emptyManualTitle, setEmptyManualTitle] = useState("");
-  const [emptyManualUrl, setEmptyManualUrl] = useState("");
   const queryClient = useQueryClient();
 
   const { data: wishlists } = useQuery({
@@ -249,118 +247,41 @@ export default function Wishlist() {
     enabled: isAuthenticated,
   });
 
-  const addManualToWishlist = async (
-    wishlistId: string,
-    payload: { title: string; url: string }
-  ) => {
-    // Only http(s) links; adds https:// when missing
-    const url = normalizeExternalUrl(payload.url);
-    if (!url) {
-      toast.error(t('wishlist.invalid_url'));
-      return;
-    }
-
-    try {
-      if (!user) {
-        toast.error(t('wishlist.not_authenticated'));
-        return;
+  const manualAddMutation = useMutation({
+    mutationFn: async () => {
+      if (!selectedWishlistId) throw new Error(t('wishlist.select_valid_list'));
+      if (!user) throw new Error(t('wishlist.not_authenticated'));
+      const prepared = prepareManualWishlistItem(manualFormData);
+      if (!prepared.ok) {
+        throw new Error(t(prepared.error === 'invalid_url' ? 'wishlist.invalid_url' : 'wishlist.manual_title_or_url'));
       }
-
-      const { data: participant } = await supabase
+      const { data: participant, error: participantError } = await supabase
         .from("participants")
         .select("id")
         .eq("profile_id", user.id)
         .single();
-      if (!participant) {
-        toast.error(t('wishlist.participant_not_found'));
-        return;
-      }
-
-      const asinMatch = url.match(/\/dp\/([A-Z0-9]{10})/);
-      const asin = asinMatch ? asinMatch[1] : "";
+      if (participantError || !participant) throw new Error(t('wishlist.participant_not_found'));
 
       const { error } = await supabase.from("wishlist_items").insert({
-        owner_id: participant.id,
-        wishlist_id: wishlistId,
-        event_id: currentEventId,
-        asin: asin || null,
-        title:
-          payload.title ||
-          (url.includes("amazon.")
-            ? t('wishlist.manual_amazon_product')
-            : t('wishlist.manual_product')),
-        raw_url: url,
-        affiliate_url: withAffiliateTag(url),
-      });
-
-      if (error) throw error;
-      toast.success(t('wishlist.item_added'));
-      queryClient.invalidateQueries({ queryKey: ["wishlist-items"] });
-    } catch (error) {
-      console.error("Error adding manual item:", error);
-      toast.error(t('wishlist.item_add_error'));
-    }
-  };
-
-  const handleEmptyManualSubmit = useCallback(async () => {
-    if (!selectedWishlistId) {
-      toast.error(t('wishlist.select_valid_list'));
-      return;
-    }
-
-    // Only http(s) links; adds https:// when missing
-    const raw = normalizeExternalUrl(emptyManualUrl);
-    if (!raw) {
-      toast.error(t('wishlist.invalid_url'));
-      return;
-    }
-
-    try {
-      if (!user) {
-        toast.error(t('wishlist.not_authenticated'));
-        return;
-      }
-
-      const { data: participant } = await supabase
-        .from("participants")
-        .select("id")
-        .eq("profile_id", user.id)
-        .single();
-      if (!participant) {
-        toast.error(t('wishlist.participant_not_found'));
-        return;
-      }
-
-      const normalized = withAffiliateTag(raw);
-
-      const { error } = await supabase.from("wishlist_items").insert({
+        ...prepared.item,
         owner_id: participant.id,
         wishlist_id: selectedWishlistId,
         event_id: currentEventId,
-        title: emptyManualTitle.trim() || (raw.includes("amazon.") ? t('wishlist.manual_amazon_product') : t('wishlist.manual_product')),
-        raw_url: raw,
-        affiliate_url: normalized,
+        title: prepared.item.title || t(prepared.item.raw_url?.includes("amazon.")
+          ? 'wishlist.manual_amazon_product' : 'wishlist.manual_product'),
       });
-
-      if (error) {
-        // Handle unique violation (e.g. duplicate link)
-        if ((error as any)?.code === "23505") {
-          toast.error(t('wishlist.item_duplicate'));
-          return;
-        }
-        throw error;
-      }
-
+      if (error) throw error;
+    },
+    onSuccess: () => {
       toast.success(t('wishlist.item_added'));
-      setEmptyManualTitle("");
-      setEmptyManualUrl("");
-      setEmptyManualOpen(false);
       queryClient.invalidateQueries({ queryKey: ["wishlist-items"] });
-    } catch (e) {
-      console.error("handleEmptyManualSubmit error", e);
-      toast.error(t('wishlist.item_add_error'));
-    }
-  }, [selectedWishlistId, emptyManualTitle, emptyManualUrl, t]);
+      setIsManualDialogOpen(false);
+      setManualFormData({ title: "", url: "", notes: "" });
+    },
+    onError: (error: Error & { code?: string }) => {
+      toast.error(error.code === '23505' ? t('wishlist.item_duplicate') : error.message || t('wishlist.item_add_error'));
+    },
+  });
 
   const handleAddFromSearch = async (product: Product) => {
     try {
@@ -629,56 +550,6 @@ export default function Wishlist() {
           <SkeletonGrid />
         ) : !wishlistItems?.length ? (
           <div className="space-y-6">
-            {/* Manual add form for empty wishlist */}
-            {activeItemId === "manual-add" && (
-              <Card className="p-4 border-dashed border-2">
-                <div className="space-y-3">
-                  <div>
-                    <Label htmlFor="empty-manual-title">{t('wishlist.product_title')}</Label>
-                    <Input
-                      id="empty-manual-title"
-                      value={manualFormData.title}
-                      onChange={(e) => setManualFormData(prev => ({ ...prev, title: e.target.value }))}
-                      placeholder={t('wishlist.product_title_placeholder')}
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="empty-manual-url">{t('wishlist.amazon_url')}</Label>
-                    <Input
-                      id="empty-manual-url"
-                      value={manualFormData.url}
-                      onChange={(e) => setManualFormData(prev => ({ ...prev, url: e.target.value }))}
-                      placeholder={t('wishlist.amazon_url_placeholder')}
-                    />
-                  </div>
-                  <div className="flex gap-2">
-                    <Button
-                      className="flex-1"
-                      onClick={async () => {
-                        if (!selectedWishlistId) return;
-                        await addManualToWishlist(selectedWishlistId, manualFormData);
-                        setManualFormData({ title: '', url: '' });
-                        setActiveItemId(null);
-                      }}
-                      disabled={!manualFormData.url.trim()}
-                    >
-                      {t('wishlist.add_to_list')}
-                    </Button>
-                    <Button
-                      className="flex-1"
-                      variant="outline"
-                      onClick={() => {
-                        setActiveItemId(null);
-                        setManualFormData({ title: '', url: '' });
-                      }}
-                    >
-                      {t('common.cancel')}
-                    </Button>
-                  </div>
-                </div>
-              </Card>
-            )}
-            
             <EmptyState
               icon={<Heart className="w-8 h-8 text-white" />}
               title={t('wishlist.no_products')}
@@ -705,7 +576,7 @@ export default function Wishlist() {
                     if (!selectedWishlistId && wishlists?.length) {
                       selectWishlist(wishlists[0].id);
                     }
-                    setActiveItemId("manual-add");
+                    setIsManualDialogOpen(true);
                   }}
                 >
                   <Plus className="w-4 h-4 mr-2" />
@@ -716,56 +587,6 @@ export default function Wishlist() {
           </div>
         ) : (
           <div className="space-y-4">
-            {/* Manual add form (when active) */}
-            {activeItemId === "manual-add" && (
-              <Card className="p-4 border-dashed border-2">
-                <div className="space-y-3">
-                  <div>
-                    <Label htmlFor="manual-title">{t('wishlist.product_title')}</Label>
-                    <Input
-                      id="manual-title"
-                      value={manualFormData.title}
-                      onChange={(e) => setManualFormData(prev => ({ ...prev, title: e.target.value }))}
-                      placeholder={t('wishlist.product_title_placeholder')}
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="manual-url">{t('wishlist.amazon_url')}</Label>
-                    <Input
-                      id="manual-url"
-                      value={manualFormData.url}
-                      onChange={(e) => setManualFormData(prev => ({ ...prev, url: e.target.value }))}
-                      placeholder={t('wishlist.amazon_url_placeholder')}
-                    />
-                  </div>
-                  <div className="flex gap-2">
-                    <Button
-                      className="flex-1"
-                      onClick={async () => {
-                        if (!selectedWishlistId) return;
-                        await addManualToWishlist(selectedWishlistId, manualFormData);
-                        setManualFormData({ title: '', url: '' });
-                        setActiveItemId(null);
-                      }}
-                      disabled={!manualFormData.url.trim()}
-                    >
-                      {t('wishlist.add_to_list')}
-                    </Button>
-                    <Button
-                      className="flex-1"
-                      variant="outline"
-                      onClick={() => {
-                        setActiveItemId(null);
-                        setManualFormData({ title: '', url: '' });
-                      }}
-                    >
-                      {t('common.cancel')}
-                    </Button>
-                  </div>
-                </div>
-              </Card>
-            )}
-
             {/* Wishlist Items with Per-Item Actions */}
             {wishlistItems.map((item) => (
               <Card key={item.id} className="overflow-hidden shadow-card border-0 bg-white/80 backdrop-blur-sm">
@@ -872,52 +693,6 @@ export default function Wishlist() {
                         </Button>
                       </div>
 
-                      {/* Inline Manual Add Form */}
-                      {activeItemId === item.id && (
-                        <div className="mt-4 p-3 bg-muted/50 rounded-lg space-y-3">
-                          <div>
-                            <Label htmlFor={`manual-title-${item.id}`}>{t('wishlist.product_title')}</Label>
-                            <Input
-                              id={`manual-title-${item.id}`}
-                              value={manualFormData.title}
-                              onChange={(e) => setManualFormData(prev => ({ ...prev, title: e.target.value }))}
-                              placeholder={t('wishlist.product_title_placeholder')}
-                            />
-                          </div>
-                          <div>
-                            <Label htmlFor={`manual-url-${item.id}`}>{t('wishlist.amazon_url')}</Label>
-                            <Input
-                              id={`manual-url-${item.id}`}
-                              value={manualFormData.url}
-                              onChange={(e) => setManualFormData(prev => ({ ...prev, url: e.target.value }))}
-                              placeholder={t('wishlist.amazon_url_placeholder')}
-                            />
-                          </div>
-                          <div className="flex gap-2">
-                            <Button
-                              size="sm"
-                              onClick={async () => {
-                                await addManualToWishlist(item.wishlist_id, manualFormData);
-                                setManualFormData({ title: '', url: '' });
-                                setActiveItemId(null);
-                              }}
-                              disabled={!manualFormData.url.trim()}
-                            >
-                              {t('common.add')}
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => {
-                                setActiveItemId(null);
-                                setManualFormData({ title: '', url: '' });
-                              }}
-                            >
-                              {t('common.cancel')}
-                            </Button>
-                          </div>
-                        </div>
-                      )}
                     </div>
                   </div>
                 </CardContent>
@@ -940,7 +715,7 @@ export default function Wishlist() {
                   <Button
                     variant="outline"
                     onClick={() => {
-                      setActiveItemId("manual-add");
+                      setIsManualDialogOpen(true);
                     }}
                   >
                     <Plus className="w-4 h-4 mr-2" />
@@ -959,6 +734,53 @@ export default function Wishlist() {
           </p>
         </div>
       </div>
+
+      <Dialog open={isManualDialogOpen} onOpenChange={(open) => {
+        if (manualAddMutation.isPending) return;
+        setIsManualDialogOpen(open);
+        if (!open) setManualFormData({ title: "", url: "", notes: "" });
+      }}>
+        <DialogContent className="mx-0 w-[calc(100%-2rem)] sm:max-w-lg rounded-lg">
+          <DialogHeader>
+            <DialogTitle>{t('wishlist.add_manually')}</DialogTitle>
+            <DialogDescription>{t('wishlist.manual_dialog_desc')}</DialogDescription>
+          </DialogHeader>
+          <form className="space-y-4" onSubmit={(event) => {
+            event.preventDefault();
+            if (!manualAddMutation.isPending) manualAddMutation.mutate();
+          }}>
+            <fieldset disabled={manualAddMutation.isPending} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="manual-title">{t('wishlist.product_title')}</Label>
+                <Input id="manual-title" value={manualFormData.title}
+                  onChange={(e) => setManualFormData(prev => ({ ...prev, title: e.target.value }))}
+                  placeholder={t('wishlist.product_title_placeholder')} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="manual-url">{t('wishlist.manual_url_optional')}</Label>
+                <Input id="manual-url" value={manualFormData.url}
+                  onChange={(e) => setManualFormData(prev => ({ ...prev, url: e.target.value }))}
+                  placeholder={t('wishlist.amazon_url_placeholder')} inputMode="url" />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="manual-notes">{t('wishlist.manual_notes_optional')}</Label>
+                <Textarea id="manual-notes" rows={3} value={manualFormData.notes}
+                  onChange={(e) => setManualFormData(prev => ({ ...prev, notes: e.target.value }))}
+                  placeholder={t('wishlist.notes_placeholder')} />
+              </div>
+              <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+                <Button type="button" variant="outline" onClick={() => {
+                  setIsManualDialogOpen(false);
+                  setManualFormData({ title: "", url: "", notes: "" });
+                }}>{t('common.cancel')}</Button>
+                <Button type="submit" disabled={!manualFormData.title.trim() && !manualFormData.url.trim()}>
+                  {manualAddMutation.isPending ? t('common.saving') : t('wishlist.add_to_list')}
+                </Button>
+              </div>
+            </fieldset>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       {/* Centralized Search Dialog */}
       <Dialog open={isSearchDialogOpen} onOpenChange={setIsSearchDialogOpen}>
