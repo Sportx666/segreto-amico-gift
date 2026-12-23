@@ -587,6 +587,32 @@ export default function Wishlist() {
           </div>
         ) : (
           <div className="space-y-4">
+            {/* Add Products Actions */}
+            {selectedWishlistId && (
+              <div className="pb-4 border-b border-border/20">
+                <div className="flex flex-col sm:flex-row gap-3 justify-center">
+                  <Button
+                    onClick={() => {
+                      setTargetWishlistIdForSearch(selectedWishlistId);
+                      setIsSearchDialogOpen(true);
+                    }}
+                  >
+                    <Search className="w-4 h-4 mr-2" />
+                    {t('wishlist.search_amazon')}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setIsManualDialogOpen(true);
+                    }}
+                  >
+                    <Plus className="w-4 h-4 mr-2" />
+                    {t('wishlist.add_manually')}
+                  </Button>
+                </div>
+              </div>
+            )}
+
             {/* Wishlist Items with Per-Item Actions */}
             {wishlistItems.map((item) => (
               <Card key={item.id} className="overflow-hidden shadow-card border-0 bg-white/80 backdrop-blur-sm">
@@ -699,31 +725,6 @@ export default function Wishlist() {
               </Card>
             ))}
 
-            {/* Add Products Actions - moved here from list selector */}
-            {selectedWishlistId && (
-              <div className="mt-6 pt-4 border-t border-border/20">
-                <div className="flex flex-col sm:flex-row gap-3 justify-center">
-                  <Button
-                    onClick={() => {
-                      setTargetWishlistIdForSearch(selectedWishlistId);
-                      setIsSearchDialogOpen(true);
-                    }}
-                  >
-                    <Search className="w-4 h-4 mr-2" />
-                    {t('wishlist.search_amazon')}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      setIsManualDialogOpen(true);
-                    }}
-                  >
-                    <Plus className="w-4 h-4 mr-2" />
-                    {t('wishlist.add_manually')}
-                  </Button>
-                </div>
-              </div>
-            )}
           </div>
         )}
 
